@@ -151,54 +151,15 @@ namespace MWMechanics
             return true;
         }
 
-        
-       // if (updatePursuitLeash2(actor, duration, storage))//active
-          //if (storage.Tactical_LeashFleeState())
-       // {//edit
-            //float dist = (actor.getRefData().getPosition().asVec3() - target.getRefData().getPosition().asVec3()).length();//active
-            //updateFleeing(actor, target, duration, storage);
-            //actorClass.getCreatureStats(actor).setMovementFlag(CreatureStats::Flag_Run, true);//use after true to run back
-            //pathTo(actor, PathFinder::makeOsgVec3(storage.mCombatOrigin), duration);
-            //pathTo(actor, storage.mCombatOrigin, duration);//active
-            //MWBase::Environment::get().getDialogueManager()->say(actor, "flee");
-            //updateTacticalMovement(actor, target, duration, storage, characterController);
-            //updateActorsMovement(actor, duration, storage);
-       // }
-
-        if (updatePursuitLeash(actor, target, duration, storage))//active
-          
-        {//edit
-            float dist = (actor.getRefData().getPosition().asVec3() - target.getRefData().getPosition().asVec3()).length();//active
-            float distNoZ = distanceIgnoreZ(actor.getRefData().getPosition().asVec3(), target.getRefData().getPosition().asVec3());
-            //updateFleeing(actor, target, duration, storage);
-            //actorClass.getCreatureStats(actor).setMovementFlag(CreatureStats::Flag_Run, true);//use after true to run back
-            //pathTo(actor, PathFinder::makeOsgVec3(storage.mCombatOrigin), duration);
-            if (dist > 4000)
-            {
-                clearTacticalMovement(actor, storage);
+        if (updatePursuitLeash(actor, duration, storage))
+        {
+            clearTacticalMovement(actor, storage);
             storage.stopAttack();
             characterController.setAttackingOrSpell(false);
             return true;
-            }
-            else
-            {
-            pathTo(actor, storage.mCombatOrigin, duration);//active
-            //MWBase::Environment::get().getDialogueManager()->say(actor, "flee");
-            //updateTacticalMovement(actor, target, duration, storage, characterController);
-            //updateActorsMovement(actor, duration, storage);
-            ////////////////////////
-            storage.updateCombatMove(duration);
-            updateTacticalMovement(actor, target, duration, storage, characterController);
-            //updateActorsMovement(actor, duration, storage);//breaks
-            }
         }
-        
-        
 
-        
-    if (!updatePursuitLeash(actor, target, duration, storage))
-    {
-        if (!storage.isFleeing())//edit//not working
+        if (!storage.isFleeing())
         {
             if (storage.mCurrentAction.get())
             {
@@ -235,7 +196,6 @@ namespace MWMechanics
                 End of tes3mp addition
             */
         }
-    }
         else
         {
             clearTacticalMovement(actor, storage);
@@ -447,7 +407,7 @@ namespace MWMechanics
         return false;
     }
 
-    bool AiCombat::updatePursuitLeash(const MWWorld::Ptr& actor, const MWWorld::Ptr& target, float duration, AiCombatStorage& storage)
+    bool AiCombat::updatePursuitLeash(const MWWorld::Ptr& actor, float duration, AiCombatStorage& storage)
     {
         if (mwmp::Main::isInitialized()
             && !mwmp::Main::get().getCellController()->isLocalActor(actor))
@@ -471,56 +431,12 @@ namespace MWMechanics
         const float distanceFromOrigin = distanceIgnoreZ(storage.mCombatOrigin, actorPos);
         if (distanceFromOrigin > maxDistance)
             storage.mLeashExceededTimer += duration;
-        //else//base
-        if (distanceFromOrigin <= maxDistance)//time to return to start, slowly turn false
-            storage.mLeashExceededTimer = std::max(0.f, storage.mLeashExceededTimer - duration * 0.2f);
+        else
+            storage.mLeashExceededTimer = std::max(0.f, storage.mLeashExceededTimer - duration * 2.f);
 
-        //distance from player to origin
-        float distTargOrigin = (target.getRefData().getPosition().asVec3() - storage.mCombatOrigin).length();//edit
-        float distTargOriginNoZ = distanceIgnoreZ(target.getRefData().getPosition().asVec3(), storage.mCombatOrigin);
-
-        float distTarg = (actor.getRefData().getPosition().asVec3() - target.getRefData().getPosition().asVec3()).length();//edit
-        float distTargNoZ = distanceIgnoreZ(actor.getRefData().getPosition().asVec3(), target.getRefData().getPosition().asVec3());
-        if (distTarg > 2000 && distanceFromOrigin > 2000)//edit retreat if chasing but player gets too far away, make true
-            storage.mLeashExceededTimer += duration;
-
-        if(distTarg < 1000)//make false if player is close
-            storage.mLeashExceededTimer = 0;
-            
         return storage.mLeashExceededTimer >= 1.5f;
     }
-//////////////////////////////////////////////////////edit
-//bool AiCombat::updatePursuitLeash2(const MWWorld::Ptr& actor, float duration, AiCombatStorage& storage)
-//    {
-   //     if (mwmp::Main::isInitialized()
-  //          && !mwmp::Main::get().getCellController()->isLocalActor(actor))
-  //          return false;
 
-  //      const MWWorld::CellStore* actorCell = actor.getCell();
-  //      const osg::Vec3f actorPos = actor.getRefData().getPosition().asVec3();
-  //      if (!storage.mCombatOriginSet || storage.mCombatOriginCell != actorCell)
-    //    {
-        //    storage.mCombatOrigin = actorPos;
-        //    storage.mCombatOriginCell = actorCell;
-       //     storage.mCombatOriginSet = true;
-       //     storage.mLeashExceededTimer = 0.f;
-      //      return false;
-      //  }
-
-     //   const float maxDistance = 4000.f;
-     //   if (maxDistance <= 0.f)
-     //       return false;
-
-     //   const float distanceFromOrigin = distanceIgnoreZ(storage.mCombatOrigin, actorPos);
-     //   if (distanceFromOrigin > maxDistance)
-     //       storage.mLeashExceededTimer += duration;
-     //   else
-      //      storage.mLeashExceededTimer = std::max(0.f, storage.mLeashExceededTimer - duration * 0.01f);
-
-     //   return storage.mLeashExceededTimer >= 15.5f;
-        //return true;
-   // }
-//////////////////////////////////////////////////////////////////
     void AiCombat::clearTacticalMovement(const MWWorld::Ptr& actor, AiCombatStorage& storage)
     {
         const bool controlsActor = !mwmp::Main::isInitialized()
@@ -529,10 +445,7 @@ namespace MWMechanics
         {
             MWMechanics::CreatureStats& stats = actor.getClass().getCreatureStats(actor);
             stats.setMovementFlag(CreatureStats::Flag_ForceMoveJump, false);
-            if (storage.mTacticalState == AiCombatStorage::Tactical_SneakApproach)
-            {
             stats.setMovementFlag(CreatureStats::Flag_ForceSneak, false);
-            }
         }
 
         storage.mTacticalState = AiCombatStorage::Tactical_None;
@@ -569,11 +482,6 @@ namespace MWMechanics
 
         storage.mTacticalCooldown = std::max(0.f, storage.mTacticalCooldown - duration);
         storage.mTacticalDecisionTimer = std::max(0.f, storage.mTacticalDecisionTimer - duration);
-
-        const osg::Vec3f targetPos = target.getRefData().getPosition().asVec3();//edit
-        float targetPosZ = targetPos.z();
-        float actorPosZ = actorPos.z();//edit
-        
 
         if (storage.mJumpTimer > 0.f)
         {
@@ -637,24 +545,12 @@ namespace MWMechanics
             const float hpMax = stats.getHealth().getModified();
             const float hpRatio = hpMax > 0.f ? stats.getHealth().getCurrent() / hpMax : 1.f;
 
-            if (hpRatio < 0.35f && distToTarget < 500.f && roll < 0.45f && bipedal) //edit
+            if (hpRatio < 0.35f && distToTarget < 500.f && roll < 0.45f)
             {
                 storage.mTacticalState = AiCombatStorage::Tactical_Retreat;
                 storage.mTacticalTimer = 0.65f;
                 storage.mTacticalCooldown = 1.8f;
             }
-                //edit
-            //else if (updatePursuitLeash(actor, target, duration, storage))
-            //{
-                //storage.mTacticalState = AiCombatStorage::Tactical_LeashFlee;//active
-                //storage.mTacticalTimer = 5.5f;//active
-                //storage.mTacticalCooldown = 0.5f;//active
-                //stats.setMovementFlag(CreatureStats::Flag_ForceMoveJump, true);
-                //storage.mJumpTimer = 0.28f;
-                //storage.stopAttack();//undecided
-                //characterController.setAttackingOrSpell(false);//undecided
-            //}
-            //edit
             else if (bipedal && distToTarget < std::max(300.f, storage.mAttackRange * 1.35f) && roll < 0.08f)
             {
                 storage.mTacticalState = AiCombatStorage::Tactical_JumpDodge;
@@ -701,27 +597,6 @@ namespace MWMechanics
                 storage.mMovement.mPosition[0] = 1.f;
                 storage.mMovement.mPosition[1] = 0.15f;
                 break;
-            //edit
-            case AiCombatStorage::Tactical_LeashFlee:
-                //////////////////////////////////////////////////////////////////
-                /////////////////////////////////////////////////////////////////
-                //storage.stopAttack();//base
-                 //pathTo(actor, PathFinder::makeOsgVec3(storage.mFleeDest), duration)
-                //forceFlee = true;
-                storage.stopAttack();
-                characterController.setAttackingOrSpell(false);
-                //pathTo(actor, storage.mCombatOrigin, duration);
-                    //storage.startFleeing();
-                //currentAction.reset(new ActionFlee());
-                //actionCooldown = currentAction->getActionCooldown();
-                //MWBase::Environment::get().getDialogueManager()->say(actor, "flee");
-                
-                
-                //storage.mMovement.mPosition[0] = Misc::Rng::rollProbability() < 0.5 ? -0.35f : 0.35f;//active
-                //storage.mMovement.mPosition[1] = -1.f;//active
-                //characterController.setAttackingOrSpell(false);//base
-                break;
-            //edit
             case AiCombatStorage::Tactical_CircleLeft:
                 storage.mMovement.mPosition[0] = -1.f;
                 storage.mMovement.mPosition[1] = ranged ? -0.15f : 0.35f;
@@ -731,7 +606,7 @@ namespace MWMechanics
                 storage.mMovement.mPosition[1] = ranged ? -0.15f : 0.35f;
                 break;
             case AiCombatStorage::Tactical_Retreat:
-                //storage.stopAttack();//edit
+                storage.stopAttack();
                 storage.mMovement.mPosition[0] = Misc::Rng::rollProbability() < 0.5 ? -0.35f : 0.35f;
                 storage.mMovement.mPosition[1] = -1.f;
                 characterController.setAttackingOrSpell(false);
@@ -1048,13 +923,7 @@ namespace MWMechanics
                 }
 
                 // Say a provoking combat phrase
-                //actor.getClass().getCreatureStats(actor);
-                bool sneakTest = actor.getClass().getCreatureStats(actor).getStance(MWMechanics::CreatureStats::Stance_Sneak);//edit
-                int iVoiceAttackOdds = store.get<ESM::GameSetting>().find("iVoiceAttackOdds")->mValue.getInteger();
-                if (sneakTest)
-                {
-                    iVoiceAttackOdds = 0.f;
-                }
+                const int iVoiceAttackOdds = store.get<ESM::GameSetting>().find("iVoiceAttackOdds")->mValue.getInteger();
                 if (Misc::Rng::roll0to99() < iVoiceAttackOdds)
                 {
                     MWBase::Environment::get().getDialogueManager()->say(actor, "attack");
@@ -1114,11 +983,6 @@ namespace MWMechanics
         return mTacticalState == Tactical_Retreat || mTacticalState == Tactical_JumpDodge
             || mTacticalState == Tactical_Unstuck;
     }
-
-    //bool AiCombat::Tactical_LeashFleeState(const MWWorld::Ptr& actor, float duration, AiCombatStorage& storage) 
-    //{
-        //return mTacticalState == Tactical_LeashFlee;//edit
-    //}
 }
 
 
